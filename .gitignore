@@ -1,0 +1,14 @@
+node_modules/
+dist/
+dev-dist/
+.env
+.env.*
+!.env.example
+*.local
+.DS_Store
+coverage/
+playwright-report/
+test-results/
+.netlify/
+supabase/.temp/
+*.tsbuildinfo
