@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#090909" />
+  <title>OTHERLEVEL — Otro nivel, otra actitud</title>
+  <meta name="description" content="OTHERLEVEL. Streetwear premium dominicano. Piezas limitadas, actitud ilimitada." />
+  <meta property="og:title" content="OTHERLEVEL — Otro nivel, otra actitud" />
+  <meta property="og:description" content="Streetwear premium dominicano. Piezas limitadas, actitud ilimitada." />
+  <meta property="og:type" content="website" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip" href="#catalogo">Ir al catálogo</a>
+
+  <header class="top">
+    <a class="brand" href="#inicio" aria-label="OTHERLEVEL inicio">
+      OTHER<span>LEVEL</span>
+    </a>
+    <nav aria-label="Secciones">
+      <a href="#catalogo">Catálogo</a>
+      <a href="#nosotros">Nosotros</a>
+      <a href="#contacto" class="cta">Pedir</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ============ HERO ============ -->
+    <section class="hero" id="inicio">
+      <p class="hero-eyebrow">Streetwear premium · República Dominicana</p>
+      <h1>Otro nivel.<br /><em>Otra actitud.</em></h1>
+      <p class="hero-sub">
+        Piezas limitadas diseñadas para quienes no piden permiso.
+        Cada drop se agota; ninguno se repite.
+      </p>
+      <a class="hero-btn" href="#catalogo">Ver el drop actual ↓</a>
+    </section>
+
+    <!-- ============ CATÁLOGO ============ -->
+    <section class="catalog" id="catalogo" aria-label="Catálogo">
+      <div class="catalog-head">
+        <h2>El drop</h2>
+        <div class="chips" id="chips" role="tablist"></div>
+      </div>
+      <div class="grid" id="grid" aria-live="polite">
+        <!-- skeletons / productos por JS -->
+      </div>
+      <div class="empty" id="empty" hidden>
+        <p class="empty-title">El primer drop está en camino</p>
+        <p class="empty-sub">Estamos preparando algo que no vas a querer perderte. Vuelve pronto.</p>
+      </div>
+      <div class="empty" id="error" hidden>
+        <p class="empty-title">No pudimos cargar el catálogo</p>
+        <p class="empty-sub">Revisa tu conexión e inténtalo otra vez.</p>
+        <button class="hero-btn" id="retry" type="button">Reintentar</button>
+      </div>
+    </section>
+
+    <!-- ============ NOSOTROS ============ -->
+    <section class="about" id="nosotros">
+      <h2>No seguimos tendencias.<br />Las fabricamos.</h2>
+      <p>
+        OTHERLEVEL nace en la calle dominicana: del ruido, del flow y de la
+        ambición de vestir diferente. Producción limitada, calidad premium
+        y cero copias.
+      </p>
+    </section>
+  </main>
+
+  <!-- ============ MODAL PRODUCTO ============ -->
+  <div class="sheet-backdrop" id="backdrop" hidden></div>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Detalle del producto" hidden>
+    <button class="sheet-close" id="sheetClose" aria-label="Cerrar">×</button>
+    <div class="sheet-media"><img id="sheetImg" alt="" /></div>
+    <div class="sheet-body">
+      <div class="sheet-tags" id="sheetTags"></div>
+      <h3 id="sheetName"></h3>
+      <p class="sheet-price" id="sheetPrice"></p>
+      <p class="sheet-desc" id="sheetDesc"></p>
+      <div class="sheet-sizes" id="sheetSizes" aria-label="Tallas disponibles"></div>
+      <a class="sheet-wa" id="sheetWa" target="_blank" rel="noreferrer">Pedir por WhatsApp</a>
+      <p class="sheet-note">Confirmamos disponibilidad y coordinamos entrega por WhatsApp.</p>
+    </div>
+  </div>
+
+  <footer class="foot" id="contacto">
+    <p class="brand">OTHER<span>LEVEL</span></p>
+    <p>Santo Domingo, República Dominicana</p>
+    <a id="footWa" target="_blank" rel="noreferrer" hidden>WhatsApp directo →</a>
+    <p class="fine">© 2026 OTHERLEVEL. Todos los derechos reservados.</p>
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
