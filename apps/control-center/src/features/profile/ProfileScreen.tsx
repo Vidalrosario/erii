@@ -2,11 +2,33 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Boxes, ChevronRight, History, LogOut, Settings, Users } from 'lucide-react'
 import { useAuth, useBackend } from '@/app/AuthContext'
+import { useDashboard } from '@/hooks/queries'
 import { ROLE_LABEL } from '@/lib/labels'
 import { Input, Label } from '@/components/ui/Field'
 import { Button } from '@/components/ui/Button'
 import { Sheet } from '@/components/ui/Sheet'
+import { Photo } from '@/components/ui/Photo'
 import { useToast } from '@/components/ui/Toast'
+
+function ActivityStats() {
+  const { data } = useDashboard()
+  if (!data) return null
+  const items = [
+    { label: 'Publicados', value: data.published_products },
+    { label: 'Pedidos hoy', value: data.orders_today },
+    { label: 'Pendientes', value: data.pending_orders },
+  ]
+  return (
+    <div className="mt-5 grid grid-cols-3 gap-2.5">
+      {items.map((s) => (
+        <div key={s.label} className="glass rounded-2xl px-3 py-3 text-center">
+          <p className="font-display text-[20px] font-bold leading-tight">{s.value}</p>
+          <p className="mt-0.5 text-[11px] text-muted">{s.label}</p>
+        </div>
+      ))}
+    </div>
+  )
+}
 
 export function ProfileScreen() {
   const { user, signOut, refresh, can } = useAuth()
@@ -39,23 +61,39 @@ export function ProfileScreen() {
   ].filter((l) => l.show)
 
   return (
-    <div className="mx-auto max-w-2xl px-5 pt-safe">
-      <header className="flex items-center gap-4 pt-6">
-        <span className="gradient-accent flex size-16 items-center justify-center rounded-full text-2xl font-black text-white">
-          {(user?.profile?.full_name?.[0] ?? user?.email[0] ?? 'O').toUpperCase()}
-        </span>
-        <div className="min-w-0">
-          <h1 className="font-display truncate text-2xl font-bold">
-            {user?.profile?.full_name || user?.email.split('@')[0]}
-          </h1>
-          <p className="truncate text-[13px] text-muted">{user?.email}</p>
-          <span className="mt-1 inline-block rounded-full bg-accent/12 px-2.5 py-0.5 text-[11px] font-medium text-accent">
-            {user?.role ? ROLE_LABEL[user.role] : 'Sin rol'}
+    <div className="mx-auto max-w-2xl">
+      {/* portada editorial */}
+      <header className="relative h-64 overflow-hidden">
+        <Photo src="/demo/editorial/e-cover.jpg" alt="" className="absolute inset-0" />
+        <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/40 to-transparent" />
+        <div className="absolute inset-x-5 bottom-0 flex items-end gap-4 pb-1">
+          <span className="rounded-full p-[3px]" style={{ background: 'linear-gradient(135deg,#FF6542,#FF3F86,#9C5CFF)' }}>
+            <Photo
+              src={user?.profile?.avatar_url}
+              alt="Tu avatar"
+              className="size-20 rounded-full border-[3px] border-ink"
+              fallbackIcon={
+                <span className="text-2xl font-black text-paper/80">
+                  {(user?.profile?.full_name?.[0] ?? user?.email[0] ?? 'O').toUpperCase()}
+                </span>
+              }
+            />
           </span>
+          <div className="min-w-0 pb-1.5">
+            <h1 className="font-display truncate text-[24px] font-bold leading-tight">
+              {user?.profile?.full_name || user?.email.split('@')[0]}
+            </h1>
+            <p className="truncate text-[12.5px] text-muted">{user?.email}</p>
+            <span className="gradient-accent mt-1 inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold text-white">
+              {user?.role ? ROLE_LABEL[user.role] : 'Sin rol'}
+            </span>
+          </div>
         </div>
       </header>
 
-      <Button className="mt-5 w-full" onClick={() => setEditOpen(true)}>
+      <div className="px-5">
+      <ActivityStats />
+      <Button className="mt-4 w-full" onClick={() => setEditOpen(true)}>
         Editar mi perfil
       </Button>
 
@@ -77,8 +115,9 @@ export function ProfileScreen() {
       </button>
 
       <p className="mt-8 pb-4 text-center text-[11px] text-muted/50">
-        OTHERLEVEL Control Center · v0.1
+        OTHERLEVEL Control Center · v0.2
       </p>
+      </div>
 
       <Sheet open={editOpen} onClose={() => setEditOpen(false)} title="Mi perfil">
         <div className="space-y-4">

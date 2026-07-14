@@ -49,14 +49,14 @@ interface DB {
   auditSeq: number
 }
 
-const LS_KEY = 'ol-demo-db-v1'
+const LS_KEY = 'ol-demo-db-v2'
 const uid = () => crypto.randomUUID()
 const now = () => new Date().toISOString()
 
 const DEMO_USER: SessionUser = {
   id: 'demo-user-1',
   email: 'demo@otherlevel.local',
-  profile: { id: 'demo-user-1', full_name: 'Biorix (DEMO)', avatar_url: null, phone: null },
+  profile: { id: 'demo-user-1', full_name: 'Biorix (DEMO)', avatar_url: '/demo/avatars/a1.jpg', phone: null },
   role: 'superadmin',
 }
 
@@ -69,6 +69,16 @@ function seed(): DB {
     { id: 'cat-g', name: 'Graphic Tees', slug: 'graphic', sort_order: 1, is_active: true },
     { id: 'cat-o', name: 'Oversized Collection', slug: 'oversized', sort_order: 2, is_active: true },
   ]
+  interface MkOpts {
+    status?: Product['status']
+    featured?: boolean
+    fresh?: boolean
+    photo?: string | null
+    stores?: ('st-bd' | 'st-ol')[]
+    compareAt?: number
+    popular?: number
+    desc?: string
+  }
   const mk = (
     n: number,
     name: string,
@@ -76,48 +86,66 @@ function seed(): DB {
     cat: string,
     color: string,
     stocks: [number, number],
-    status: Product['status'] = 'published',
+    o: MkOpts = {},
   ): Product => {
     const id = `demo-p${n}`
+    const photo = o.photo === null ? null : (o.photo ?? `/demo/products/p${n}.jpg`)
     const variants = [
       { id: `${id}-m`, product_id: id, color, size: 'M', sku: `OL-DEMO${n}-M`, barcode: null, stock: stocks[0], reserved: 0, is_active: true },
       { id: `${id}-l`, product_id: id, color, size: 'L', sku: `OL-DEMO${n}-L`, barcode: null, stock: stocks[1], reserved: 0, is_active: true },
     ]
     return {
       id,
-      name: `${name} (demo)`,
+      name,
       slug: slugify(name),
-      short_description: 'Producto de demostración del modo local.',
-      description: 'Este producto solo existe en el MODO DEMO local para probar la interfaz.',
+      short_description: o.desc ?? 'Pieza de demostración · sustituye la foto con la tuya.',
+      description:
+        (o.desc ?? 'Contenido demostrativo del modo local.') +
+        ' Algodón peinado 240 g, corte premium y acabado lavado. Producción limitada.',
       category_id: cat,
       collection_id: null,
-      tags: ['demo'],
+      tags: ['demo', color],
       main_color: color,
       cost: Math.round(price * 0.45),
       price,
-      compare_at_price: null,
-      status,
-      is_featured: n === 1,
-      is_new: n <= 2,
+      compare_at_price: o.compareAt ?? null,
+      status: o.status ?? 'published',
+      is_featured: o.featured ?? false,
+      is_new: o.fresh ?? false,
       allow_backorder: false,
       show_stock_public: false,
-      popular_score: 60 + n * 7,
+      popular_score: o.popular ?? 55 + n * 4,
       legacy_bd_id: null,
       created_by: DEMO_USER.id,
       updated_by: null,
-      created_at: now(),
+      created_at: new Date(Date.now() - n * 86_400_000).toISOString(),
       updated_at: now(),
       deleted_at: null,
-      media: [],
+      media: photo
+        ? [{
+            id: `${id}-m1`,
+            product_id: id,
+            storage_path: photo,
+            thumb_path: photo,
+            alt: name,
+            width: 900,
+            height: 1200,
+            size_bytes: 45_000,
+            sort_order: 0,
+            is_cover: true,
+            url: photo,
+            thumbUrl: photo,
+          }]
+        : [],
       variants,
-      publications: stores.map((s) => ({
-        id: `${id}-${s.id}`,
+      publications: (o.stores ?? ['st-bd', 'st-ol']).map((sid) => ({
+        id: `${id}-${sid}`,
         product_id: id,
-        store_id: s.id,
+        store_id: sid,
         status: 'published' as const,
         price_override: null,
         sort_order: n,
-        is_featured: n === 1,
+        is_featured: o.featured ?? false,
         show_in_new: true,
         published_at: now(),
         scheduled_for: null,
@@ -127,22 +155,71 @@ function seed(): DB {
       })),
     }
   }
+
+  const products = [
+    mk(1, 'Midnight Tee', 2450, 'cat-o', 'negro', [8, 5], { featured: true, fresh: true, popular: 94, desc: 'Negro profundo con acento violeta. La firma de la casa.' }),
+    mk(2, 'Cream Knit', 3250, 'cat-o', 'crema', [2, 1], { featured: true, popular: 88, compareAt: 3900, desc: 'Punto grueso color hueso. Suavidad de otra categoría.' }),
+    mk(3, 'Blue Wash Tee', 2350, 'cat-g', 'azul', [6, 9], { fresh: true, popular: 81, stores: ['st-bd'], desc: 'Lavado índigo artesanal, ninguna pieza se repite.' }),
+    mk(4, 'Burgundy Oversized', 2750, 'cat-o', 'vino', [4, 2], { featured: true, popular: 90, desc: 'Vino profundo, caída amplia, presencia total.' }),
+    mk(5, 'Forest Hoodie', 3950, 'cat-o', 'verde', [7, 6], { popular: 76, stores: ['st-ol'], desc: 'Verde bosque con felpa premium para las noches frías.' }),
+    mk(6, 'Violet Dusk Tee', 2450, 'cat-g', 'violeta', [0, 0], { status: 'sold_out', popular: 97, desc: 'El drop que voló en 48 horas.' }),
+    mk(7, 'Slate Longsleeve', 2650, 'cat-g', 'gris', [5, 3], { status: 'hidden', popular: 60, desc: 'Manga larga gris pizarra, en pausa por reestock.' }),
+    mk(8, 'Sand Cargo', 3450, 'cat-o', 'arena', [3, 4], { popular: 72, desc: 'Cargo arena de corte técnico.' }),
+    mk(9, 'Acid Wash Tee', 2250, 'cat-g', 'blanco', [10, 8], { status: 'draft', photo: null, desc: 'Borrador sin fotografías todavía.' }),
+  ]
+
+  const customers = [
+    {
+      id: 'demo-c1', name: 'Elena Juni', phone: '+18095551234', email: 'elena@ejemplo.do',
+      address: {}, notes: null, tags: ['frecuente'], orders_count: 1, total_spent: 2650,
+      last_order_at: now(), created_at: now(),
+    },
+    {
+      id: 'demo-c2', name: 'Darío Guzmán', phone: '+18295550000', email: null,
+      address: {}, notes: null, tags: [], orders_count: 1, total_spent: 0,
+      last_order_at: now(), created_at: now(),
+    },
+  ]
+
+  const mkOrder = (
+    n: number, customer: (typeof customers)[number], product: Product,
+    status: Order['status'], hoursAgo: number,
+  ): Order => {
+    const id = `demo-o${n}`
+    const created = new Date(Date.now() - hoursAgo * 3_600_000).toISOString()
+    const v = product.variants![0]!
+    return {
+      id, number: `OL-2026-000${n}`, store_id: product.publications?.[0]?.store_id ?? 'st-ol',
+      customer_id: customer.id, customer_name: customer.name, customer_phone: customer.phone,
+      status, items_subtotal: product.price, discount: 0, shipping: 200, total: product.price + 200,
+      payment_method: status === 'paid' ? 'whatsapp' : null,
+      payment_registered_at: status === 'paid' ? created : null,
+      address: {}, notes: null, assigned_to: null, created_by: DEMO_USER.id,
+      created_at: created, updated_at: created,
+      items: [{
+        id: `${id}-i1`, order_id: id, product_id: product.id, variant_id: v.id,
+        product_name: product.name, variant_label: variantLabel(v.color, v.size),
+        unit_price: product.price, qty: 1, total: product.price,
+      }],
+      history: [{ id: `${id}-h1`, order_id: id, from_status: null, to_status: status, changed_by: DEMO_USER.id, note: null, created_at: created }],
+    }
+  }
+
   return {
     stores,
     categories,
     collections: [],
-    products: [
-      mk(1, 'Midnight Tee', 2450, 'cat-o', 'negro', [8, 5]),
-      mk(2, 'Cream Vision Tee', 2250, 'cat-g', 'crema', [2, 1]),
-      mk(3, 'Static Noise Tee', 2650, 'cat-g', 'blanco', [0, 0], 'sold_out'),
-    ],
+    products,
     movements: [],
-    orders: [],
-    customers: [],
+    orders: [
+      mkOrder(1, customers[0]!, products[0]!, 'new', 2),
+      mkOrder(2, customers[1]!, products[3]!, 'paid', 26),
+    ],
+    customers,
     audit: [],
     settings: {
       business_name: 'OTHERLEVEL',
-      whatsapp_number: '',
+      whatsapp_number: '18095550000',
       low_stock_threshold: 3,
       currency: 'RD$',
       order_message_template:
@@ -151,7 +228,7 @@ function seed(): DB {
     team: [
       { user_id: DEMO_USER.id, email: DEMO_USER.email, full_name: 'Biorix (DEMO)', role: 'superadmin' },
     ],
-    orderSeq: 0,
+    orderSeq: 2,
     auditSeq: 0,
   }
 }

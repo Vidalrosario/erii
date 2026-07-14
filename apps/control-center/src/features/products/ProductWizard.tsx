@@ -59,6 +59,7 @@ export function ProductWizard() {
   const [published, setPublished] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const loadedRemote = useRef(false)
+  const finished = useRef(false) // evita que el autosave reviva un borrador ya publicado
 
   const set = useCallback(<K extends keyof WizardDraft>(key: K, value: WizardDraft[K]) => {
     setDraft((d) => ({ ...d, [key]: value }))
@@ -128,7 +129,10 @@ export function ProductWizard() {
 
   // ---------- autosave ----------
   useEffect(() => {
-    const t = setTimeout(() => saveDraft(draft, editId), 400)
+    if (finished.current) return
+    const t = setTimeout(() => {
+      if (!finished.current) saveDraft(draft, editId)
+    }, 400)
     return () => clearTimeout(t)
   }, [draft, editId])
 
@@ -303,6 +307,7 @@ export function ProductWizard() {
         )
       }
 
+      finished.current = true
       clearDraft(editId)
       invalidate.products()
       setPublished(true)
@@ -484,9 +489,26 @@ function StepPhotos({
 }) {
   const cameraRef = useRef<HTMLInputElement>(null)
   const galleryRef = useRef<HTMLInputElement>(null)
+  const cover = photos.find((p) => p.id === coverId) ?? photos[0]
 
   return (
     <div className="space-y-4">
+      {/* vista previa grande de la portada */}
+      {cover && (
+        <div className="relative mx-auto max-w-[280px] overflow-hidden rounded-card border border-line shadow-float" style={{ aspectRatio: '3/4' }}>
+          <img
+            src={cover.previewUrl}
+            alt="Portada del producto"
+            style={{ transform: `rotate(${cover.rotation}deg)` }}
+            className="absolute inset-0 h-full w-full object-cover transition-transform"
+          />
+          <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent pb-3 pt-12" />
+          <span className="gradient-accent absolute bottom-3 left-3 rounded-full px-2.5 py-1 text-[10px] font-extrabold tracking-wide text-white">
+            PORTADA
+          </span>
+        </div>
+      )}
+
       <p className="text-[14px] leading-relaxed text-muted">
         Usa fotos claras y verticales: son las protagonistas de la tienda. Se comprimen
         automáticamente antes de subir para no gastar tus datos.
@@ -766,6 +788,26 @@ function StepVariants({
 }) {
   const [colorInput, setColorInput] = useState('')
 
+  // Muestrario visual de colores comunes de la marca
+  const SWATCHES: [string, string][] = [
+    ['negro', '#141414'],
+    ['blanco', '#f2f0ea'],
+    ['crema', '#eae2d5'],
+    ['gris', '#8a8a90'],
+    ['azul', '#2a4a8f'],
+    ['verde', '#2f5d43'],
+    ['vino', '#5d2333'],
+    ['rosado', '#e56b9d'],
+    ['violeta', '#7a4fd1'],
+    ['arena', '#c9b28c'],
+  ]
+
+  const toggleColor = (c: string) => {
+    const colors = draft.colors.includes(c) ? draft.colors.filter((x) => x !== c) : [...draft.colors, c]
+    set('colors', colors)
+    regen(colors, draft.sizes)
+  }
+
   const addColor = () => {
     const c = colorInput.trim().toLowerCase()
     if (!c || draft.colors.includes(c)) return
@@ -790,10 +832,35 @@ function StepVariants({
     <div className="space-y-5">
       <div>
         <Label>Colores</Label>
+        {/* selector visual */}
+        <div className="mb-2.5 flex flex-wrap gap-2.5">
+          {SWATCHES.map(([name, hex]) => {
+            const active = draft.colors.includes(name)
+            return (
+              <button
+                key={name}
+                onClick={() => toggleColor(name)}
+                aria-label={`Color ${name}`}
+                aria-pressed={active}
+                className="press flex flex-col items-center gap-1"
+              >
+                <span
+                  className="block size-11 rounded-full border-2 transition-all"
+                  style={{
+                    background: hex,
+                    borderColor: active ? 'transparent' : 'rgba(248,247,244,0.15)',
+                    boxShadow: active ? '0 0 0 2.5px #080808, 0 0 0 5px #FF3F86' : 'none',
+                  }}
+                />
+                <span className={`text-[10px] capitalize ${active ? 'text-paper' : 'text-muted'}`}>{name}</span>
+              </button>
+            )
+          })}
+        </div>
         <div className="flex gap-2">
           <Input
             value={colorInput}
-            placeholder="p. ej. negro"
+            placeholder="Otro color…"
             onChange={(e) => setColorInput(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addColor())}
           />
@@ -801,21 +868,19 @@ function StepVariants({
             <Plus size={18} />
           </Button>
         </div>
-        {draft.colors.length > 0 && (
+        {draft.colors.filter((c) => !SWATCHES.some(([n]) => n === c)).length > 0 && (
           <div className="mt-2 flex flex-wrap gap-2">
-            {draft.colors.map((c) => (
-              <button
-                key={c}
-                onClick={() => {
-                  const colors = draft.colors.filter((x) => x !== c)
-                  set('colors', colors)
-                  regen(colors, draft.sizes)
-                }}
-                className="press flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-[13px] capitalize"
-              >
-                {c} <span className="text-muted">×</span>
-              </button>
-            ))}
+            {draft.colors
+              .filter((c) => !SWATCHES.some(([n]) => n === c))
+              .map((c) => (
+                <button
+                  key={c}
+                  onClick={() => toggleColor(c)}
+                  className="press flex items-center gap-1.5 rounded-full border border-line bg-surface-2 px-3 py-1.5 text-[13px] capitalize"
+                >
+                  {c} <span className="text-muted">×</span>
+                </button>
+              ))}
           </div>
         )}
       </div>
@@ -843,7 +908,7 @@ function StepVariants({
             {draft.rows.map((r, i) => (
               <div
                 key={`${r.color}|${r.size}`}
-                className={`rounded-2xl border border-line bg-surface p-3 ${r.active ? '' : 'opacity-45'}`}
+                className={`glass rounded-2xl p-3 ${r.active ? '' : 'opacity-45'}`}
               >
                 <div className="flex items-center justify-between">
                   <p className="text-[14px] font-medium capitalize">

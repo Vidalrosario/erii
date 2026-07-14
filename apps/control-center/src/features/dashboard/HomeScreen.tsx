@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { motion } from 'framer-motion'
 import {
   Bell,
   ImageOff,
@@ -7,289 +8,304 @@ import {
   AlertTriangle,
   Tag,
   Sparkles,
-  CircleCheck,
-  CircleSlash,
-  Layers,
-  Shirt,
+  ChevronRight,
 } from 'lucide-react'
+import type { Product } from '@/types/domain'
 import { useAuth } from '@/app/AuthContext'
 import { useDashboard, useProducts, useSettings, useStores } from '@/hooks/queries'
 import { greeting, headerDate, money } from '@/lib/format'
-import { Rise, SkeletonBlock, FilterCircle } from '@/components/ui/bits'
-import { Badge } from '@/components/ui/Badge'
-
-type StoreFilter = 'all' | string
+import { Rise, SkeletonBlock } from '@/components/ui/bits'
+import { Photo } from '@/components/ui/Photo'
 
 export function HomeScreen() {
   const { user } = useAuth()
-  const [storeCode, setStoreCode] = useState<StoreFilter>('all')
   const stores = useStores()
   const settings = useSettings()
-  const dashboard = useDashboard(storeCode === 'all' ? undefined : storeCode)
-  const products = useProducts({ sort: 'newest', pageSize: 12 })
+  const dashboard = useDashboard()
+  const products = useProducts({ sort: 'best_selling', pageSize: 20 })
   const navigate = useNavigate()
 
   const currency = (settings.data?.currency as string) ?? 'RD$'
   const firstName = user?.profile?.full_name?.split(' ')[0] || user?.email.split('@')[0] || ''
-
-  const hero = useMemo(() => {
-    const items = products.data?.items ?? []
-    return items.find((p) => p.is_featured && p.media?.length) ?? items.find((p) => p.media?.length) ?? items[0]
-  }, [products.data])
-
   const d = dashboard.data
+
+  const featured = useMemo(() => {
+    const items = (products.data?.items ?? []).filter((p) => p.status === 'published')
+    const withPhoto = items.filter((p) => p.media?.length)
+    const rest = items.filter((p) => !p.media?.length)
+    return [...withPhoto, ...rest].slice(0, 6)
+  }, [products.data])
 
   const attention = useMemo(() => {
     if (!d) return []
-    const out: { icon: typeof Bell; text: string; to: string; tone: 'warn' | 'danger' }[] = []
+    const items = products.data?.items ?? []
+    const out: { key: string; icon: typeof Bell; title: string; sub: string; to: string; tone: 'warn' | 'danger' | 'accent'; photo?: string | null }[] = []
     if (d.pending_orders > 0)
-      out.push({ icon: Bell, text: `${d.pending_orders} pedido${d.pending_orders > 1 ? 's' : ''} sin confirmar`, to: '/pedidos?estado=abiertos', tone: 'warn' })
+      out.push({ key: 'orders', icon: Bell, title: `${d.pending_orders} pedido${d.pending_orders > 1 ? 's' : ''} sin confirmar`, sub: 'Respóndeles antes de que se enfríen', to: '/pedidos?estado=abiertos', tone: 'accent' })
+    const soldOutVisible = items.find((p) => p.status === 'published' && stockOf(p) <= 0)
     if (d.sold_out_visible > 0)
-      out.push({ icon: PackageX, text: `${d.sold_out_visible} producto${d.sold_out_visible > 1 ? 's' : ''} agotado${d.sold_out_visible > 1 ? 's' : ''} aún visible${d.sold_out_visible > 1 ? 's' : ''}`, to: '/productos?filtro=agotados', tone: 'danger' })
+      out.push({ key: 'soldout', icon: PackageX, title: `${d.sold_out_visible} agotado${d.sold_out_visible > 1 ? 's' : ''} aún visible${d.sold_out_visible > 1 ? 's' : ''}`, sub: soldOutVisible?.name ?? 'Ocúltalos o repón inventario', to: '/productos?filtro=agotados', tone: 'danger', photo: soldOutVisible?.media?.[0]?.thumbUrl ?? soldOutVisible?.media?.[0]?.url })
+    const lowProduct = items.find((p) => { const s = stockOf(p); return s > 0 && s <= 3 })
     if (d.low_stock > 0)
-      out.push({ icon: AlertTriangle, text: `${d.low_stock} variante${d.low_stock > 1 ? 's' : ''} con poco inventario`, to: '/productos?filtro=poco', tone: 'warn' })
+      out.push({ key: 'low', icon: AlertTriangle, title: `${d.low_stock} variante${d.low_stock > 1 ? 's' : ''} con poco inventario`, sub: lowProduct ? `${lowProduct.name}: solo quedan ${stockOf(lowProduct)}` : 'Revisa el inventario', to: '/productos?filtro=poco', tone: 'warn', photo: lowProduct?.media?.[0]?.thumbUrl ?? lowProduct?.media?.[0]?.url })
+    const noPhoto = items.find((p) => !(p.media ?? []).length && p.status !== 'archived')
     if (d.products_without_media > 0)
-      out.push({ icon: ImageOff, text: `${d.products_without_media} producto${d.products_without_media > 1 ? 's' : ''} sin fotografías`, to: '/productos', tone: 'warn' })
+      out.push({ key: 'nophoto', icon: ImageOff, title: `${d.products_without_media} producto${d.products_without_media > 1 ? 's' : ''} sin fotografías`, sub: noPhoto?.name ?? 'La foto vende: súbela hoy', to: noPhoto ? `/productos/${noPhoto.id}` : '/productos', tone: 'warn' })
     if (d.variants_without_sku > 0)
-      out.push({ icon: Tag, text: `${d.variants_without_sku} variante${d.variants_without_sku > 1 ? 's' : ''} sin SKU`, to: '/productos', tone: 'warn' })
+      out.push({ key: 'sku', icon: Tag, title: `${d.variants_without_sku} variante${d.variants_without_sku > 1 ? 's' : ''} sin SKU`, sub: 'Complétalos para escanear más rápido', to: '/productos', tone: 'warn' })
     return out
-  }, [d])
+  }, [d, products.data])
+
+  const collections = [
+    { key: 'all', label: 'Todos', img: '/demo/collections/c-todos.jpg', to: '/productos' },
+    { key: 'nuevos', label: 'Nuevos', img: '/demo/collections/c-nuevos.jpg', to: '/productos?filtro=nuevos' },
+    { key: 'blue-diamond', label: 'Blue Diamond', img: '/demo/collections/c-bluediamond.jpg', to: '/productos', store: 'blue-diamond' },
+    { key: 'otherlevel', label: 'OTHERLEVEL', img: '/demo/collections/c-otherlevel.jpg', to: '/productos', store: 'otherlevel' },
+    { key: 'populares', label: 'Más vendidos', img: '/demo/collections/c-populares.jpg', to: '/productos?filtro=populares' },
+    { key: 'agotados', label: 'Agotados', img: '/demo/collections/c-agotados.jpg', to: '/productos?filtro=agotados' },
+  ]
 
   return (
-    <div className="mx-auto max-w-2xl px-5 pt-safe">
-      {/* ---------- Encabezado ---------- */}
-      <header className="flex items-start justify-between pt-5">
-        <div>
-          <p className="text-[13px] text-muted first-letter:uppercase">{headerDate()}</p>
-          <h1 className="font-display mt-1 text-[26px] font-bold leading-tight tracking-tight">
-            {greeting(firstName)}
-          </h1>
-        </div>
-        <div className="flex items-center gap-2">
-          <Link
-            to="/pedidos?estado=abiertos"
-            aria-label="Notificaciones"
-            className="touch-target press glass relative flex items-center justify-center rounded-full"
-          >
-            <Bell size={19} />
-            {!!d?.pending_orders && (
-              <span className="absolute right-2 top-2 size-2 rounded-full bg-danger" />
-            )}
-          </Link>
-          <Link
-            to="/perfil"
-            aria-label="Perfil"
-            className="gradient-accent press flex size-11 items-center justify-center rounded-full text-[15px] font-bold text-white"
-          >
-            {(firstName[0] ?? 'O').toUpperCase()}
-          </Link>
-        </div>
-      </header>
-
-      {/* ---------- Selector de tienda ---------- */}
-      <div className="no-scrollbar -mx-5 mt-5 flex gap-2 overflow-x-auto px-5">
-        {[{ code: 'all', name: 'Todas' }, ...(stores.data ?? [])].map((s) => {
-          const code = 'code' in s && s.code !== 'all' ? s.code : 'all'
-          const active = storeCode === code
-          return (
-            <button
-              key={code}
-              onClick={() => setStoreCode(code)}
-              className={`press h-9 shrink-0 rounded-full border px-4 text-[13px] font-medium transition-colors
-                ${active ? 'gradient-accent border-transparent text-white' : 'border-line bg-surface text-muted'}`}
-            >
-              {s.name}
-            </button>
-          )
-        })}
-      </div>
-
-      {/* ---------- Resumen ---------- */}
-      <section aria-label="Así va el negocio hoy" className="mt-5">
-        <h2 className="sr-only">Así va el negocio hoy</h2>
-        {dashboard.isLoading ? (
-          <div className="grid grid-cols-2 gap-3">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <SkeletonBlock key={i} className="h-24" />
-            ))}
-          </div>
-        ) : d ? (
-          <div className="grid grid-cols-2 gap-3">
-            <Stat label="Ventas de hoy" value={money(d.sales_today, currency)} accent />
-            <Stat label="Pedidos pendientes" value={String(d.pending_orders)} to="/pedidos?estado=abiertos" />
-            <Stat label="Poco inventario" value={String(d.low_stock)} warn={d.low_stock > 0} to="/productos?filtro=poco" />
-            <Stat label="Publicados" value={String(d.published_products)} to="/productos" />
-            <div className="col-span-2 flex items-center justify-between rounded-card border border-line bg-surface px-5 py-3.5">
-              <span className="text-[13px] text-muted">Inventario estimado</span>
-              <span className="font-display text-lg font-bold">{money(d.inventory_value, currency)}</span>
-            </div>
-          </div>
-        ) : null}
-      </section>
-
-      {/* ---------- Hero ---------- */}
-      {products.isLoading ? (
-        <SkeletonBlock className="mt-6 h-[380px]" />
-      ) : hero ? (
-        <Rise className="mt-6">
-          <Link
-            to={`/productos/${hero.id}`}
-            className="group relative block overflow-hidden rounded-card border border-line"
-            style={{ aspectRatio: '4/5', maxHeight: 440 }}
-          >
-            {hero.media?.[0]?.url ? (
-              <img
-                src={hero.media[0].url}
-                alt={hero.name}
-                className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-active:scale-[1.02]"
-                loading="lazy"
-              />
-            ) : (
-              <div className="absolute inset-0 flex items-center justify-center bg-surface">
-                <Shirt size={64} className="text-muted/30" />
-              </div>
-            )}
-            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent pb-5 pt-20" />
-            <div className="absolute inset-x-0 bottom-0 p-5">
-              <div className="mb-2 flex flex-wrap gap-1.5">
-                {hero.is_new && <Badge tone="accent"><Sparkles size={11} /> Nuevo</Badge>}
-                {(hero.publications ?? [])
-                  .filter((p) => p.status === 'published')
-                  .map((p) => (
-                    <StoreBadge key={p.id} storeId={p.store_id} />
-                  ))}
-              </div>
-              <h3 className="font-display text-2xl font-bold leading-tight">{hero.name}</h3>
-              <div className="mt-1 flex items-center gap-3 text-[14px]">
-                <span className="font-semibold">{money(hero.price, currency)}</span>
-                <StockText product={hero} />
-              </div>
-              <span className="glass press mt-3 inline-flex h-10 items-center rounded-full px-5 text-[14px] font-medium">
-                Ver producto
-              </span>
-            </div>
-          </Link>
-        </Rise>
-      ) : (
-        <Rise className="mt-6">
-          <button
-            onClick={() => navigate('/productos/nuevo')}
-            className="flex w-full flex-col items-center gap-3 rounded-card border border-dashed border-line bg-surface/50 px-6 py-14 text-center"
-          >
-            <Shirt size={40} className="text-muted/40" />
-            <span className="font-display text-lg font-semibold">Tu primer drop espera</span>
-            <span className="max-w-xs text-[14px] text-muted">
-              Todavía no hay productos. Toca aquí y publica el primero en minutos.
+    <div className="bg-glow min-h-dvh">
+      <div className="mx-auto max-w-2xl px-5 pt-safe lg:max-w-5xl">
+        {/* ---------- Encabezado ---------- */}
+        <header className="flex items-center justify-between pt-5">
+          <div className="flex items-center gap-3">
+            <span className="gradient-accent flex size-10 items-center justify-center rounded-2xl text-[17px] font-black text-white shadow-[0_6px_24px_rgba(255,63,134,0.35)]">
+              O
             </span>
-          </button>
-        </Rise>
-      )}
+            <div>
+              <p className="text-[12px] text-muted first-letter:uppercase">{headerDate()}</p>
+              <h1 className="font-display text-[22px] font-bold leading-tight tracking-tight">
+                {greeting(firstName)}
+              </h1>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Link
+              to="/pedidos?estado=abiertos"
+              aria-label="Notificaciones"
+              className="touch-target press glass relative flex items-center justify-center rounded-full"
+            >
+              <Bell size={18} />
+              {!!d?.pending_orders && <span className="absolute right-2.5 top-2.5 size-2 rounded-full bg-danger shadow-[0_0_8px_rgba(255,77,85,0.8)]" />}
+            </Link>
+            <Link to="/perfil" aria-label="Perfil" className="press relative">
+              <Photo
+                src={user?.profile?.avatar_url}
+                alt="Tu avatar"
+                className="size-11 rounded-full border border-line"
+                fallbackIcon={<span className="text-[15px] font-bold text-paper/70">{(firstName[0] ?? 'O').toUpperCase()}</span>}
+              />
+            </Link>
+          </div>
+        </header>
 
-      {/* ---------- Filtros rápidos ---------- */}
-      <section className="mt-7">
-        <h2 className="font-display mb-3 text-[17px] font-semibold">Tu catálogo</h2>
-        <div className="no-scrollbar -mx-5 flex gap-3 overflow-x-auto px-5 pb-1">
-          <FilterCircle active={false} label="Todos" onClick={() => navigate('/productos')}>
-            <Layers size={20} className="text-paper" />
-          </FilterCircle>
-          <FilterCircle active={false} label="Nuevos" onClick={() => navigate('/productos?filtro=nuevos')}>
-            <Sparkles size={20} className="text-accent" />
-          </FilterCircle>
-          <FilterCircle active={false} label="Disponibles" onClick={() => navigate('/productos?filtro=disponibles')}>
-            <CircleCheck size={20} className="text-ok" />
-          </FilterCircle>
-          <FilterCircle active={false} label="Poco stock" count={d?.low_stock} onClick={() => navigate('/productos?filtro=poco')}>
-            <AlertTriangle size={20} className="text-warn" />
-          </FilterCircle>
-          <FilterCircle active={false} label="Agotados" onClick={() => navigate('/productos?filtro=agotados')}>
-            <PackageX size={20} className="text-danger" />
-          </FilterCircle>
-          <FilterCircle active={false} label="Ocultos" onClick={() => navigate('/productos?filtro=ocultos')}>
-            <CircleSlash size={20} className="text-muted" />
-          </FilterCircle>
-        </div>
-      </section>
-
-      {/* ---------- Necesitan tu atención ---------- */}
-      <section className="mt-7">
-        <h2 className="font-display mb-3 text-[17px] font-semibold">Necesitan tu atención</h2>
-        {dashboard.isLoading ? (
-          <SkeletonBlock className="h-28" />
-        ) : attention.length ? (
-          <div className="space-y-2">
-            {attention.map(({ icon: Icon, text, to, tone }, i) => (
-              <Rise key={text} delay={i * 0.04}>
-                <Link
-                  to={to}
-                  className="press flex items-center gap-3.5 rounded-2xl border border-line bg-surface px-4 py-3.5"
+        {/* ---------- Historias de colecciones ---------- */}
+        <section aria-label="Colecciones" className="mt-6">
+          <div className="no-scrollbar -mx-5 flex gap-4 overflow-x-auto px-5 pb-1">
+            {collections.map((c, i) => (
+              <Rise key={c.key} delay={i * 0.04}>
+                <button
+                  onClick={() => {
+                    if (c.store) {
+                      const s = stores.data?.find((x) => x.code === c.store)
+                      navigate(s ? `/productos?tienda=${s.id}` : c.to)
+                    } else navigate(c.to)
+                  }}
+                  className="press flex w-[68px] shrink-0 flex-col items-center gap-1.5"
                 >
                   <span
-                    className={`flex size-9 shrink-0 items-center justify-center rounded-full
-                      ${tone === 'danger' ? 'bg-danger/12 text-danger' : 'bg-warn/12 text-warn'}`}
+                    className="rounded-full p-[2.5px]"
+                    style={{ background: 'linear-gradient(135deg, #FF6542, #FF3F86, #9C5CFF)' }}
                   >
-                    <Icon size={17} />
+                    <span className="block rounded-full border-[3px] border-ink">
+                      <Photo src={c.img} alt="" className="size-[58px] rounded-full" />
+                    </span>
                   </span>
-                  <span className="text-[14px] leading-snug">{text}</span>
-                </Link>
+                  <span className="max-w-[70px] truncate text-[11px] leading-none text-muted">{c.label}</span>
+                </button>
               </Rise>
             ))}
           </div>
-        ) : (
-          <div className="rounded-card border border-line bg-surface px-5 py-6 text-center">
-            <p className="text-[14px] text-muted">Todo en orden. Nada pendiente por ahora. 🤝</p>
+        </section>
+
+        {/* ---------- Destacados: tarjetas fotográficas ---------- */}
+        <section className="mt-6" aria-label="Productos destacados">
+          <div className="mb-3 flex items-baseline justify-between">
+            <h2 className="font-display text-[19px] font-bold tracking-tight">Destacados</h2>
+            <Link to="/productos" className="flex items-center gap-0.5 text-[13px] text-muted">
+              Ver todo <ChevronRight size={14} />
+            </Link>
           </div>
-        )}
-      </section>
+          {products.isLoading ? (
+            <div className="no-scrollbar -mx-5 flex gap-3 overflow-x-auto px-5">
+              {[0, 1].map((i) => (
+                <SkeletonBlock key={i} className="aspect-[3/4.2] w-[75%] shrink-0" />
+              ))}
+            </div>
+          ) : featured.length ? (
+            <div className="no-scrollbar -mx-5 flex snap-x snap-mandatory gap-3.5 overflow-x-auto px-5 pb-2">
+              {featured.map((p, i) => (
+                <HeroCard key={p.id} product={p} currency={currency} index={i} storesData={stores.data} />
+              ))}
+            </div>
+          ) : (
+            <button
+              onClick={() => navigate('/productos/nuevo')}
+              className="relative block w-full overflow-hidden rounded-card border border-line"
+              style={{ aspectRatio: '4/5' }}
+            >
+              <Photo src="/demo/editorial/e-hero.jpg" alt="" className="absolute inset-0" />
+              <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent pb-6 pt-24" />
+              <span className="absolute inset-x-0 bottom-0 p-6 text-left">
+                <span className="font-display block text-2xl font-bold">Tu primer drop espera</span>
+                <span className="mt-1 block text-[14px] text-muted">Toca aquí y publícalo en minutos, sin tocar código.</span>
+              </span>
+            </button>
+          )}
+        </section>
+
+        {/* ---------- Resumen editorial ---------- */}
+        <section className="mt-7" aria-label="Así va el negocio hoy">
+          {dashboard.isLoading || !d ? (
+            <SkeletonBlock className="h-44" />
+          ) : (
+            <Rise>
+              <div className="relative overflow-hidden rounded-card border border-line">
+                <Photo src="/demo/editorial/e-cover.jpg" alt="" className="absolute inset-0" />
+                <div className="glass-photo relative p-5">
+                  <div className="flex items-baseline justify-between">
+                    <p className="text-[13px] text-muted">Así va el negocio hoy</p>
+                    <span className="gradient-accent h-1 w-8 rounded-full" />
+                  </div>
+                  <p className="font-display text-gradient-accent mt-1 text-[34px] font-black leading-tight tracking-tight">
+                    {money(d.sales_today, currency)}
+                  </p>
+                  <p className="text-[12px] text-muted">
+                    {d.orders_today} pedido{d.orders_today === 1 ? '' : 's'} hoy · inventario {money(d.inventory_value, currency)}
+                  </p>
+                  <div className="mt-4 grid grid-cols-3 gap-2">
+                    <MiniMetric label="Pendientes" value={String(d.pending_orders)} to="/pedidos?estado=abiertos" alert={d.pending_orders > 0} />
+                    <MiniMetric label="Publicados" value={String(d.published_products)} to="/productos" />
+                    <MiniMetric label="Poco stock" value={String(d.low_stock)} to="/productos?filtro=poco" warn={d.low_stock > 0} />
+                  </div>
+                </div>
+              </div>
+            </Rise>
+          )}
+        </section>
+
+        {/* ---------- Necesitan atención ---------- */}
+        <section className="mt-7 pb-4">
+          <h2 className="font-display mb-3 text-[19px] font-bold tracking-tight">Necesitan tu atención</h2>
+          {dashboard.isLoading ? (
+            <SkeletonBlock className="h-24" />
+          ) : attention.length ? (
+            <div className="space-y-2.5">
+              {attention.map(({ key, icon: Icon, title, sub, to, tone, photo }, i) => (
+                <Rise key={key} delay={i * 0.05}>
+                  <Link to={to} className="glass press flex items-center gap-3.5 rounded-2xl p-3">
+                    {photo ? (
+                      <Photo src={photo} alt="" className="size-14 shrink-0 rounded-xl" />
+                    ) : (
+                      <span
+                        className={`flex size-14 shrink-0 items-center justify-center rounded-xl
+                          ${tone === 'danger' ? 'bg-danger/12 text-danger' : tone === 'accent' ? 'bg-accent-pink/12 text-accent-pink' : 'bg-warn/12 text-warn'}`}
+                      >
+                        <Icon size={20} />
+                      </span>
+                    )}
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[14px] font-medium leading-snug">{title}</span>
+                      <span className="mt-0.5 block truncate text-[12px] text-muted">{sub}</span>
+                    </span>
+                    <ChevronRight size={16} className="shrink-0 text-muted/50" />
+                  </Link>
+                </Rise>
+              ))}
+            </div>
+          ) : (
+            <div className="glass rounded-card px-5 py-6 text-center">
+              <p className="text-[14px] text-muted">Todo en orden. Nada pendiente por ahora. 🤝</p>
+            </div>
+          )}
+        </section>
+      </div>
     </div>
   )
 }
 
-function Stat({
-  label,
-  value,
-  to,
-  accent,
-  warn,
+function stockOf(p: Product): number {
+  return (p.variants ?? []).filter((v) => v.is_active).reduce((n, v) => n + v.stock - v.reserved, 0)
+}
+
+/** Tarjeta fotográfica vertical del carrusel de destacados */
+function HeroCard({
+  product: p,
+  currency,
+  index,
+  storesData,
 }: {
-  label: string
-  value: string
-  to?: string
-  accent?: boolean
-  warn?: boolean
+  product: Product
+  currency: string
+  index: number
+  storesData?: { id: string; name: string }[]
 }) {
-  const inner = (
-    <>
-      <span className="block text-[12px] text-muted">{label}</span>
-      <span
-        className={`font-display mt-1 block truncate text-[22px] font-bold leading-tight
-          ${accent ? 'text-gradient-accent' : warn ? 'text-warn' : ''}`}
-      >
-        {value}
+  const navigate = useNavigate()
+  const stock = stockOf(p)
+  const cover = p.media?.[0]
+  const pubs = (p.publications ?? []).filter((x) => x.status === 'published')
+  const storeNames = pubs.map((x) => storesData?.find((s) => s.id === x.store_id)?.name).filter(Boolean)
+  const label =
+    stock <= 0 ? { text: 'Agotado', cls: 'bg-danger text-white' }
+    : stock <= 3 ? { text: 'Pocas unidades', cls: 'bg-warn text-black' }
+    : p.is_new ? { text: 'Nuevo', cls: 'gradient-accent text-white' }
+    : p.popular_score >= 85 ? { text: 'Popular', cls: 'bg-paper text-ink' }
+    : null
+
+  return (
+    <motion.button
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: Math.min(index * 0.06, 0.3), duration: 0.4, ease: [0.22, 0.8, 0.36, 1] }}
+      onClick={() => navigate(`/productos/${p.id}`)}
+      className="press relative w-[75%] max-w-[300px] shrink-0 snap-center overflow-hidden rounded-card border border-line text-left shadow-float"
+      style={{ aspectRatio: '3/4.2' }}
+    >
+      <Photo src={cover?.url} alt={p.name} className="absolute inset-0" loading={index < 2 ? 'eager' : 'lazy'} />
+      <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/55 to-transparent pb-4 pt-28" />
+      {label && (
+        <span className={`absolute left-3 top-3 rounded-full px-2.5 py-1 text-[10px] font-extrabold tracking-wide ${label.cls}`}>
+          {label.text.toUpperCase()}
+        </span>
+      )}
+      <span className="absolute inset-x-0 bottom-0 p-4">
+        <span className="flex flex-wrap gap-1">
+          {storeNames.map((n) => (
+            <span key={n} className="glass rounded-full px-2 py-0.5 text-[10px] text-paper/90">{n}</span>
+          ))}
+        </span>
+        <span className="font-display mt-1.5 block text-[21px] font-bold leading-tight">{p.name}</span>
+        <span className="mt-0.5 flex items-center justify-between">
+          <span className="text-[15px] font-semibold text-cream">{money(p.price, currency)}</span>
+          <span className={`text-[12px] ${stock <= 0 ? 'text-danger' : stock <= 3 ? 'text-warn' : 'text-ok'}`}>
+            {stock <= 0 ? 'Agotado' : stock <= 3 ? `Solo ${stock}` : `${stock} disp.`}
+          </span>
+        </span>
+        <span className="glass mt-2.5 inline-flex h-9 items-center rounded-full px-4 text-[13px] font-medium">
+          Ver producto <Sparkles size={12} className="ml-1.5 text-accent-pink" />
+        </span>
       </span>
-    </>
+    </motion.button>
   )
-  const cls = 'block rounded-card border border-line bg-surface px-5 py-4 press'
-  return to ? (
-    <Link to={to} className={cls}>
-      {inner}
+}
+
+function MiniMetric({ label, value, to, warn, alert }: { label: string; value: string; to: string; warn?: boolean; alert?: boolean }) {
+  return (
+    <Link to={to} className="press rounded-2xl border border-line bg-ink/45 px-3 py-2.5 backdrop-blur-sm">
+      <span className={`font-display block text-[20px] font-bold leading-tight ${alert ? 'text-accent-pink' : warn ? 'text-warn' : ''}`}>{value}</span>
+      <span className="block text-[11px] text-muted">{label}</span>
     </Link>
-  ) : (
-    <div className={cls}>{inner}</div>
   )
-}
-
-function StoreBadge({ storeId }: { storeId: string }) {
-  const { data } = useStores()
-  const store = data?.find((s) => s.id === storeId)
-  if (!store) return null
-  return <Badge tone="muted">{store.name}</Badge>
-}
-
-function StockText({ product }: { product: { variants?: { stock: number; reserved: number; is_active: boolean }[] } }) {
-  const available = (product.variants ?? [])
-    .filter((v) => v.is_active)
-    .reduce((n, v) => n + v.stock - v.reserved, 0)
-  if (available <= 0) return <span className="text-danger">Este producto está agotado</span>
-  if (available <= 3) return <span className="text-warn">Solo quedan {available} unidades</span>
-  return <span className="text-ok">{available} disponibles</span>
 }

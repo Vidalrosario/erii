@@ -11,7 +11,8 @@ import {
 } from 'lucide-react'
 import type { OrderStatus } from '@/types/domain'
 import { useAuth, useBackend } from '@/app/AuthContext'
-import { useInvalidate, useOrder, useSettings } from '@/hooks/queries'
+import { useInvalidate, useOrder, useProduct, useSettings } from '@/hooks/queries'
+import { Photo } from '@/components/ui/Photo'
 import { money, shortDate } from '@/lib/format'
 import { buildOrderMessage, waLink } from '@/lib/whatsapp'
 import { ORDER_FLOW, ORDER_STATUS_LABEL, ORDER_STATUS_TONE } from '@/lib/labels'
@@ -84,40 +85,48 @@ export function OrderDetailScreen() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl px-5 pt-safe">
-      <header className="flex items-center gap-3 pt-5">
-        <button onClick={() => navigate(-1)} aria-label="Volver" className="glass press flex size-11 items-center justify-center rounded-full">
-          <ChevronLeft size={20} />
-        </button>
-        <div className="min-w-0 flex-1">
-          <h1 className="font-display font-mono text-lg font-bold">{o.number}</h1>
-          <p className="text-[12px] text-muted">
-            {shortDate(o.created_at)} {o.store?.name ? `· ${o.store.name}` : ''}
-          </p>
-        </div>
-        <Badge tone={ORDER_STATUS_TONE[o.status]}>{ORDER_STATUS_LABEL[o.status]}</Badge>
-      </header>
+    <div className="mx-auto max-w-2xl">
+      {/* encabezado con fotografía de fondo */}
+      <div className="relative overflow-hidden pb-5">
+        <OrderBackdrop productId={o.items?.[0]?.product_id} />
+        <div className="relative px-5 pt-safe">
+          <header className="flex items-center gap-3 pt-5">
+            <button onClick={() => navigate(-1)} aria-label="Volver" className="glass press flex size-11 items-center justify-center rounded-full">
+              <ChevronLeft size={20} />
+            </button>
+            <div className="min-w-0 flex-1">
+              <h1 className="font-display font-mono text-lg font-bold">{o.number}</h1>
+              <p className="text-[12px] text-muted">
+                {shortDate(o.created_at)} {o.store?.name ? `· ${o.store.name}` : ''}
+              </p>
+            </div>
+            <Badge tone={ORDER_STATUS_TONE[o.status]}>{ORDER_STATUS_LABEL[o.status]}</Badge>
+          </header>
 
-      {/* línea de progreso */}
-      {progressIdx >= 0 && (
-        <div className="mt-5">
-          <div className="flex gap-1">
-            {ORDER_FLOW.map((s, i) => (
-              <div key={s} className={`h-1.5 flex-1 rounded-full transition-colors duration-500 ${i <= progressIdx ? 'gradient-accent' : 'bg-surface-2'}`} />
-            ))}
-          </div>
-          <p className="mt-1.5 text-right text-[12px] text-muted">
-            {progressIdx + 1} de {ORDER_FLOW.length} · {ORDER_STATUS_LABEL[o.status]}
-          </p>
-        </div>
-      )}
+          {/* línea de progreso */}
+          {progressIdx >= 0 && (
+            <div className="mt-5">
+              <div className="flex gap-1">
+                {ORDER_FLOW.map((s, i) => (
+                  <div key={s} className={`h-1.5 flex-1 rounded-full transition-colors duration-500 ${i <= progressIdx ? 'gradient-accent' : 'bg-paper/12'}`} />
+                ))}
+              </div>
+              <p className="mt-1.5 text-right text-[12px] text-muted">
+                {progressIdx + 1} de {ORDER_FLOW.length} · {ORDER_STATUS_LABEL[o.status]}
+              </p>
+            </div>
+          )}
 
-      {/* cliente */}
-      <section className="mt-4 rounded-card border border-line bg-surface p-4">
-        <p className="text-[15px] font-medium">{o.customer_name}</p>
-        {o.customer_phone && <p className="mt-0.5 text-[13px] text-muted">{o.customer_phone}</p>}
-        {o.notes && <p className="mt-2 whitespace-pre-wrap text-[13px] text-muted">{o.notes}</p>}
-      </section>
+          {/* cliente */}
+          <section className="glass-photo mt-4 rounded-card p-4">
+            <p className="text-[15px] font-medium">{o.customer_name}</p>
+            {o.customer_phone && <p className="mt-0.5 text-[13px] text-muted">{o.customer_phone}</p>}
+            {o.notes && <p className="mt-2 whitespace-pre-wrap text-[13px] text-muted">{o.notes}</p>}
+          </section>
+        </div>
+      </div>
+
+      <div className="px-5">
 
       {/* artículos */}
       <section className="mt-4 overflow-hidden rounded-card border border-line">
@@ -201,6 +210,8 @@ export function OrderDetailScreen() {
         </ol>
       </section>
 
+      </div>
+
       {/* sheets */}
       <StatusSheet open={statusOpen} onClose={() => setStatusOpen(false)} current={o.status} onChange={changeStatus} busy={busy} />
       <ConfirmSheet
@@ -232,6 +243,18 @@ export function OrderDetailScreen() {
         busy={busy}
       />
     </div>
+  )
+}
+
+/** Fotografía del primer producto como telón de fondo, siempre legible */
+function OrderBackdrop({ productId }: { productId?: string | null }) {
+  const { data: product } = useProduct(productId ?? undefined)
+  const src = product?.media?.[0]?.url
+  return (
+    <>
+      <Photo src={src} alt="" className="absolute inset-0" imgClassName="scale-110 blur-[2px]" />
+      <div className="absolute inset-0 bg-gradient-to-b from-ink/55 via-ink/75 to-ink" />
+    </>
   )
 }
 

@@ -97,20 +97,26 @@ export function ProductDetailScreen() {
   return (
     <div className="mx-auto max-w-2xl">
       {/* ---------- Foto a pantalla completa con panel de cristal ---------- */}
-      <div className="relative h-[68dvh] min-h-[420px] w-full overflow-hidden">
+      <div className="relative h-[74dvh] min-h-[460px] w-full overflow-hidden">
         {photo?.url ? (
           <motion.img
             key={photo.id}
             src={photo.url}
             alt={p.name}
-            initial={{ opacity: 0.4, scale: 1.04 }}
+            initial={{ opacity: 0.4, scale: 1.05 }}
             animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.45, ease: [0.22, 0.8, 0.36, 1] }}
+            transition={{ duration: 0.5, ease: [0.22, 0.8, 0.36, 1] }}
             className="absolute inset-0 h-full w-full object-cover"
           />
         ) : (
-          <div className="absolute inset-0 flex items-center justify-center bg-surface">
-            <Shirt size={72} className="text-muted/20" />
+          <div
+            className="absolute inset-0 flex items-center justify-center"
+            style={{
+              background:
+                'radial-gradient(80% 60% at 70% 20%, rgba(156,92,255,0.16), transparent 65%), radial-gradient(70% 55% at 15% 85%, rgba(255,101,66,0.12), transparent 65%), linear-gradient(160deg, #1c1c1f 0%, #111113 60%, #0a0a0c 100%)',
+            }}
+          >
+            <Shirt size={72} className="text-paper/15" />
           </div>
         )}
         <div className="absolute inset-x-0 top-0 bg-gradient-to-b from-black/70 to-transparent pb-16 pt-safe" />
@@ -138,7 +144,7 @@ export function ProductDetailScreen() {
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: 0.08 }}
-            className="glass-strong rounded-card p-5"
+            className="glass-photo rounded-card p-5"
           >
             <div className="flex flex-wrap items-center gap-1.5">
               <Badge tone={PRODUCT_STATUS_TONE[p.status]}>{PRODUCT_STATUS_LABEL[p.status]}</Badge>
@@ -180,9 +186,16 @@ export function ProductDetailScreen() {
 
         {/* ---------- Estadísticas ---------- */}
         <section className="grid grid-cols-3 gap-2.5">
-          <MiniStat label="Popularidad" value={`${p.popular_score}`} />
+          <MiniStat
+            label="Ventas"
+            value={String(
+              (movements.data?.items ?? [])
+                .filter((m) => m.type === 'sale')
+                .reduce((n, m) => n + Math.abs(m.delta), 0),
+            )}
+          />
           <MiniStat label="Existencia" value={String(stock)} tone={stock <= 0 ? 'danger' : stock <= 3 ? 'warn' : undefined} />
-          <MiniStat label="Variantes" value={String((p.variants ?? []).filter((v) => v.is_active).length)} />
+          <MiniStat label="Popularidad" value={`${p.popular_score}%`} />
         </section>
 
         {/* ---------- Acciones rápidas ---------- */}

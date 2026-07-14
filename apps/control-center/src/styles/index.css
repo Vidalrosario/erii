@@ -7,21 +7,21 @@
    ============================================================ */
 
 @theme {
-  /* Paleta */
-  --color-ink: #090909; /* negro profundo */
-  --color-ink-2: #121212; /* negro secundario */
-  --color-surface: #1b1b1d; /* superficie elevada */
-  --color-surface-2: #232326; /* superficie más elevada */
-  --color-line: rgba(247, 247, 245, 0.08);
-  --color-paper: #f7f7f5; /* blanco principal */
-  --color-muted: #a7a7ac; /* gris de texto */
-  --color-cream: #ede7dc; /* crema suave */
-  --color-ok: #39d98a; /* inventario disponible */
+  /* Paleta cinematográfica */
+  --color-ink: #080808; /* fondo */
+  --color-ink-2: #111113; /* superficie */
+  --color-surface: #111113;
+  --color-surface-2: #1c1c1f; /* panel elevado */
+  --color-line: rgba(248, 247, 244, 0.08);
+  --color-paper: #f8f7f4; /* blanco */
+  --color-muted: #a6a6ac; /* gris */
+  --color-cream: #eae2d5; /* crema */
+  --color-ok: #35d07f; /* disponible */
   --color-warn: #ffbf47; /* advertencia */
-  --color-danger: #ff5a5f; /* agotado / error */
-  --color-accent: #ff6a3d; /* naranja eléctrico */
-  --color-accent-pink: #ff3d77;
-  --color-accent-violet: #8b5cf6;
+  --color-danger: #ff4d55; /* agotado / error */
+  --color-accent: #ff6542; /* naranja */
+  --color-accent-pink: #ff3f86;
+  --color-accent-violet: #9c5cff;
 
   /* Tipografía editorial: SF en iPhone, fallbacks del sistema */
   --font-sans:
@@ -81,17 +81,38 @@ textarea {
 
 /* ---------- Utilidades del sistema ---------- */
 @utility glass {
-  background: rgba(18, 18, 18, 0.62);
+  background: rgba(28, 28, 31, 0.62);
   backdrop-filter: blur(22px) saturate(140%);
   -webkit-backdrop-filter: blur(22px) saturate(140%);
-  border: 1px solid rgba(247, 247, 245, 0.09);
+  border: 1px solid rgba(248, 247, 244, 0.09);
 }
 
 @utility glass-strong {
-  background: rgba(9, 9, 9, 0.78);
+  background: rgba(28, 28, 31, 0.82);
   backdrop-filter: blur(28px) saturate(150%);
   -webkit-backdrop-filter: blur(28px) saturate(150%);
-  border: 1px solid rgba(247, 247, 245, 0.12);
+  border: 1px solid rgba(248, 247, 244, 0.12);
+}
+
+/* Panel de cristal para superponer sobre fotografías */
+@utility glass-photo {
+  background: linear-gradient(
+    to top,
+    rgba(8, 8, 8, 0.88) 0%,
+    rgba(16, 16, 18, 0.72) 60%,
+    rgba(20, 20, 23, 0.55) 100%
+  );
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid rgba(248, 247, 244, 0.1);
+}
+
+/* Resplandor sutil de marca para fondos de sección */
+@utility bg-glow {
+  background:
+    radial-gradient(60% 40% at 85% 0%, rgba(156, 92, 255, 0.13), transparent 70%),
+    radial-gradient(50% 35% at 0% 12%, rgba(255, 101, 66, 0.1), transparent 70%),
+    var(--color-ink);
 }
 
 @utility gradient-accent {

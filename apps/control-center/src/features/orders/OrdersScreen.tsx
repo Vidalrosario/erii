@@ -1,13 +1,15 @@
 import { useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { ClipboardList, Plus, Search } from 'lucide-react'
-import type { OrderStatus } from '@/types/domain'
+import { ClipboardList, MessageCircle, Plus, Search } from 'lucide-react'
+import type { Order, OrderStatus } from '@/types/domain'
 import { useAuth } from '@/app/AuthContext'
-import { useOrders, useSettings } from '@/hooks/queries'
+import { useOrders, useProducts, useSettings } from '@/hooks/queries'
 import { money, shortDate } from '@/lib/format'
-import { ORDER_STATUS_LABEL, ORDER_STATUS_TONE } from '@/lib/labels'
+import { buildOrderMessage, waLink } from '@/lib/whatsapp'
+import { ORDER_FLOW, ORDER_STATUS_LABEL, ORDER_STATUS_TONE } from '@/lib/labels'
 import { Badge } from '@/components/ui/Badge'
 import { EmptyState, Rise, SkeletonBlock } from '@/components/ui/bits'
+import { Photo } from '@/components/ui/Photo'
 import { Input } from '@/components/ui/Field'
 import { Button } from '@/components/ui/Button'
 import { NewOrderSheet } from './NewOrderSheet'
@@ -33,9 +35,19 @@ export function OrdersScreen() {
 
   const status = useMemo(() => CHIPS.find((c) => c.key === chip)?.status ?? 'open', [chip])
   const orders = useOrders({ status, search: search || undefined })
+  const products = useProducts({ status: 'all', pageSize: 100 })
+
+  const photoFor = (o: Order): string | undefined => {
+    for (const item of o.items ?? []) {
+      const p = products.data?.items.find((x) => x.id === item.product_id)
+      const m = p?.media?.[0]
+      if (m?.thumbUrl || m?.url) return m.thumbUrl ?? m.url
+    }
+    return undefined
+  }
 
   return (
-    <div className="mx-auto max-w-3xl px-5 pt-safe">
+    <div className="bg-glow min-h-dvh mx-auto max-w-3xl px-5 pt-safe">
       <header className="flex items-center justify-between pt-5">
         <h1 className="font-display text-[26px] font-bold tracking-tight">Pedidos</h1>
         {can('orders.write') && (
@@ -79,31 +91,57 @@ export function OrdersScreen() {
           ))}
         </div>
       ) : orders.data?.items.length ? (
-        <div className="mt-4 space-y-2.5">
-          {orders.data.items.map((o, i) => (
-            <Rise key={o.id} delay={Math.min(i * 0.03, 0.25)}>
-              <button
-                onClick={() => navigate(`/pedidos/${o.id}`)}
-                className="press w-full rounded-card border border-line bg-surface p-4 text-left"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[13px] text-muted">{o.number}</span>
-                  <Badge tone={ORDER_STATUS_TONE[o.status]}>{ORDER_STATUS_LABEL[o.status]}</Badge>
-                </div>
-                <div className="mt-2 flex items-end justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="truncate text-[15px] font-medium">{o.customer_name}</p>
-                    <p className="mt-0.5 text-[12px] text-muted">
-                      {(o.items ?? []).reduce((n, x) => n + x.qty, 0)} artículo
-                      {(o.items ?? []).reduce((n, x) => n + x.qty, 0) === 1 ? '' : 's'} ·{' '}
-                      {shortDate(o.created_at)}
-                    </p>
+        <div className="mt-4 space-y-3 pb-6">
+          {orders.data.items.map((o, i) => {
+            const progressIdx = ORDER_FLOW.indexOf(o.status)
+            const template = (settings.data?.order_message_template as string) ?? 'Hola, {nombre}. Pedido #{numero}:\n{detalle}\nTotal: {total}'
+            return (
+              <Rise key={o.id} delay={Math.min(i * 0.04, 0.25)}>
+                <div className="glass press relative overflow-hidden rounded-card">
+                  <button
+                    onClick={() => navigate(`/pedidos/${o.id}`)}
+                    className="flex w-full items-stretch gap-3.5 p-3.5 text-left"
+                  >
+                    <Photo src={photoFor(o)} alt="" className="w-[76px] shrink-0 rounded-2xl" imgClassName="" />
+                    <span className="min-w-0 flex-1 py-0.5">
+                      <span className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-[12px] text-muted">{o.number}</span>
+                        <Badge tone={ORDER_STATUS_TONE[o.status]}>{ORDER_STATUS_LABEL[o.status]}</Badge>
+                      </span>
+                      <span className="mt-1 block truncate text-[15px] font-semibold">{o.customer_name}</span>
+                      <span className="mt-0.5 block text-[12px] text-muted">
+                        {(o.items ?? []).map((x) => x.product_name).slice(0, 2).join(' · ')}
+                        {(o.items ?? []).length > 2 ? '…' : ''}
+                      </span>
+                      <span className="mt-1.5 flex items-baseline justify-between">
+                        <span className="text-[11.5px] text-muted">{shortDate(o.created_at)}</span>
+                        <span className="font-display text-[17px] font-bold">{money(o.total, currency)}</span>
+                      </span>
+                    </span>
+                  </button>
+                  <div className="flex items-center gap-3 border-t border-line px-3.5 py-2.5">
+                    <div className="flex flex-1 gap-1" aria-label={`Progreso: ${ORDER_STATUS_LABEL[o.status]}`}>
+                      {ORDER_FLOW.map((s, j) => (
+                        <span key={s} className={`h-1 flex-1 rounded-full ${progressIdx >= 0 && j <= progressIdx ? 'gradient-accent' : 'bg-paper/10'}`} />
+                      ))}
+                    </div>
+                    {o.customer_phone && (
+                      <a
+                        href={waLink(o.customer_phone, buildOrderMessage(o, template, currency))}
+                        target="_blank"
+                        rel="noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        aria-label={`WhatsApp a ${o.customer_name}`}
+                        className="press flex size-8 shrink-0 items-center justify-center rounded-full bg-[#25D366] text-black"
+                      >
+                        <MessageCircle size={15} />
+                      </a>
+                    )}
                   </div>
-                  <span className="font-display shrink-0 text-lg font-bold">{money(o.total, currency)}</span>
                 </div>
-              </button>
-            </Rise>
-          ))}
+              </Rise>
+            )
+          })}
         </div>
       ) : (
         <EmptyState
