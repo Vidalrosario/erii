@@ -113,7 +113,7 @@ export function AppShell() {
             if (navigator.vibrate) navigator.vibrate(8)
             setQuickOpen(true)
           }}
-          className="gradient-accent press relative -mt-7 flex size-16 items-center justify-center rounded-full text-white shadow-[0_10px_30px_rgba(255,90,60,0.45)]"
+          className="gradient-accent press relative -mt-7 flex size-16 items-center justify-center rounded-full text-white shadow-[0_10px_30px_rgba(255,90,31,0.45)]"
         >
           <motion.span animate={{ rotate: quickOpen ? 45 : 0 }} transition={{ type: 'spring', damping: 18 }}>
             <Plus size={28} strokeWidth={2.5} />

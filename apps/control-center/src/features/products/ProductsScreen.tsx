@@ -85,7 +85,7 @@ export function ProductsScreen() {
           {can('products.write') && (
             <Link
               to="/productos/nuevo"
-              className="gradient-accent press flex h-10 items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold text-white shadow-[0_6px_20px_rgba(255,63,134,0.35)]"
+              className="gradient-accent press flex h-10 items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold text-white shadow-[0_6px_20px_rgba(255,90,31,0.35)]"
             >
               <Plus size={16} /> Agregar
             </Link>

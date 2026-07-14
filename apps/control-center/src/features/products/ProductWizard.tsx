@@ -797,8 +797,7 @@ function StepVariants({
     ['azul', '#2a4a8f'],
     ['verde', '#2f5d43'],
     ['vino', '#5d2333'],
-    ['rosado', '#e56b9d'],
-    ['violeta', '#7a4fd1'],
+    ['naranja', '#b8511f'],
     ['arena', '#c9b28c'],
   ]
 
@@ -849,7 +848,7 @@ function StepVariants({
                   style={{
                     background: hex,
                     borderColor: active ? 'transparent' : 'rgba(248,247,244,0.15)',
-                    boxShadow: active ? '0 0 0 2.5px #080808, 0 0 0 5px #FF3F86' : 'none',
+                    boxShadow: active ? '0 0 0 2.5px #080808, 0 0 0 5px #FF5A1F' : 'none',
                   }}
                 />
                 <span className={`text-[10px] capitalize ${active ? 'text-paper' : 'text-muted'}`}>{name}</span>
@@ -1132,7 +1131,7 @@ function StepPreview({
             {draft.isNew && draft.showInNew && (
               <span
                 className="absolute left-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-bold text-white"
-                style={{ background: store?.code === 'blue-diamond' ? '#005BFF' : 'linear-gradient(135deg,#FF6A3D,#FF3D77)' }}
+                style={{ background: store?.code === 'blue-diamond' ? '#005BFF' : 'linear-gradient(135deg,#FF5A1F,#E83D2F)' }}
               >
                 NUEVO
               </span>

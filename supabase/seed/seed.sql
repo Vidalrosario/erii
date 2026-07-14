@@ -8,7 +8,7 @@ insert into public.stores (code, name, url, theme) values
   ('blue-diamond', 'Blue Diamond RD', 'https://blue-diamond-rd.netlify.app',
    '{"accent":"#005BFF","style":"street-blue"}'),
   ('otherlevel', 'OTHERLEVEL', null,
-   '{"accent":"#FF6A3D","style":"dark-premium"}')
+   '{"accent":"#FF5A1F","style":"dark-premium"}')
 on conflict (code) do nothing;
 
 -- Categorías base (coinciden con las de Blue Diamond para el mapeo del contrato)

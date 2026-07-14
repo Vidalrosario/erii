@@ -49,7 +49,7 @@ interface DB {
   auditSeq: number
 }
 
-const LS_KEY = 'ol-demo-db-v2'
+const LS_KEY = 'ol-demo-db-v3'
 const uid = () => crypto.randomUUID()
 const now = () => new Date().toISOString()
 
@@ -157,12 +157,12 @@ function seed(): DB {
   }
 
   const products = [
-    mk(1, 'Midnight Tee', 2450, 'cat-o', 'negro', [8, 5], { featured: true, fresh: true, popular: 94, desc: 'Negro profundo con acento violeta. La firma de la casa.' }),
+    mk(1, 'Midnight Tee', 2450, 'cat-o', 'negro', [8, 5], { featured: true, fresh: true, popular: 94, desc: 'Negro profundo con acento ámbar. La firma de la casa.' }),
     mk(2, 'Cream Knit', 3250, 'cat-o', 'crema', [2, 1], { featured: true, popular: 88, compareAt: 3900, desc: 'Punto grueso color hueso. Suavidad de otra categoría.' }),
     mk(3, 'Blue Wash Tee', 2350, 'cat-g', 'azul', [6, 9], { fresh: true, popular: 81, stores: ['st-bd'], desc: 'Lavado índigo artesanal, ninguna pieza se repite.' }),
     mk(4, 'Burgundy Oversized', 2750, 'cat-o', 'vino', [4, 2], { featured: true, popular: 90, desc: 'Vino profundo, caída amplia, presencia total.' }),
     mk(5, 'Forest Hoodie', 3950, 'cat-o', 'verde', [7, 6], { popular: 76, stores: ['st-ol'], desc: 'Verde bosque con felpa premium para las noches frías.' }),
-    mk(6, 'Violet Dusk Tee', 2450, 'cat-g', 'violeta', [0, 0], { status: 'sold_out', popular: 97, desc: 'El drop que voló en 48 horas.' }),
+    mk(6, 'Ember Dusk Tee', 2450, 'cat-g', 'naranja', [0, 0], { status: 'sold_out', popular: 97, desc: 'El drop que voló en 48 horas.' }),
     mk(7, 'Slate Longsleeve', 2650, 'cat-g', 'gris', [5, 3], { status: 'hidden', popular: 60, desc: 'Manga larga gris pizarra, en pausa por reestock.' }),
     mk(8, 'Sand Cargo', 3450, 'cat-o', 'arena', [3, 4], { popular: 72, desc: 'Cargo arena de corte técnico.' }),
     mk(9, 'Acid Wash Tee', 2250, 'cat-g', 'blanco', [10, 8], { status: 'draft', photo: null, desc: 'Borrador sin fotografías todavía.' }),

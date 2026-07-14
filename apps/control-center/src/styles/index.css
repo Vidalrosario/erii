@@ -7,21 +7,21 @@
    ============================================================ */
 
 @theme {
-  /* Paleta cinematográfica */
-  --color-ink: #080808; /* fondo */
-  --color-ink-2: #111113; /* superficie */
-  --color-surface: #111113;
-  --color-surface-2: #1c1c1f; /* panel elevado */
-  --color-line: rgba(248, 247, 244, 0.08);
-  --color-paper: #f8f7f4; /* blanco */
-  --color-muted: #a6a6ac; /* gris */
-  --color-cream: #eae2d5; /* crema */
-  --color-ok: #35d07f; /* disponible */
-  --color-warn: #ffbf47; /* advertencia */
-  --color-danger: #ff4d55; /* agotado / error */
-  --color-accent: #ff6542; /* naranja */
-  --color-accent-pink: #ff3f86;
-  --color-accent-violet: #9c5cff;
+  /* Identidad OTHERLEVEL: negro + grafito + crema, acento naranja quemado.
+     Premium, urbana, masculina. Sin rosados ni violetas. */
+  --color-ink: #080808; /* negro profundo */
+  --color-ink-2: #101012;
+  --color-surface: #131315;
+  --color-surface-2: #18181a; /* grafito */
+  --color-line: rgba(247, 245, 240, 0.08);
+  --color-paper: #f7f5f0; /* blanco cálido */
+  --color-muted: #9d9da3; /* gris secundario */
+  --color-cream: #e9dfcf; /* crema premium */
+  --color-ok: #36c978; /* disponible */
+  --color-warn: #e8a735; /* advertencia */
+  --color-danger: #e83d2f; /* agotado / error */
+  --color-accent: #ff5a1f; /* naranja quemado */
+  --color-accent-red: #e83d2f; /* rojo coral */
 
   /* Tipografía editorial: SF en iPhone, fallbacks del sistema */
   --font-sans:
@@ -110,27 +110,17 @@ textarea {
 /* Resplandor sutil de marca para fondos de sección */
 @utility bg-glow {
   background:
-    radial-gradient(60% 40% at 85% 0%, rgba(156, 92, 255, 0.13), transparent 70%),
-    radial-gradient(50% 35% at 0% 12%, rgba(255, 101, 66, 0.1), transparent 70%),
+    radial-gradient(60% 40% at 85% 0%, rgba(255, 90, 31, 0.09), transparent 70%),
+    radial-gradient(50% 35% at 0% 12%, rgba(233, 223, 207, 0.05), transparent 70%),
     var(--color-ink);
 }
 
 @utility gradient-accent {
-  background-image: linear-gradient(
-    135deg,
-    var(--color-accent) 0%,
-    var(--color-accent-pink) 52%,
-    var(--color-accent-violet) 100%
-  );
+  background-image: linear-gradient(135deg, var(--color-accent) 0%, var(--color-accent-red) 100%);
 }
 
 @utility text-gradient-accent {
-  background-image: linear-gradient(
-    120deg,
-    var(--color-accent),
-    var(--color-accent-pink),
-    var(--color-accent-violet)
-  );
+  background-image: linear-gradient(120deg, var(--color-accent), var(--color-accent-red));
   background-clip: text;
   -webkit-background-clip: text;
   color: transparent;

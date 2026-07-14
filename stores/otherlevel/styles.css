@@ -10,7 +10,7 @@
   --paper: #f7f7f5;
   --muted: #a7a7ac;
   --cream: #ede7dc;
-  --grad: linear-gradient(135deg, #ff6a3d, #ff3d77 52%, #8b5cf6);
+  --grad: linear-gradient(135deg, #FF5A1F, #E83D2F);
   --radius: 26px;
   --font: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }

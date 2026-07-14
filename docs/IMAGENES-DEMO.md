@@ -19,7 +19,7 @@ una imagen, la app muestra automáticamente un fondo elegante de respaldo
 | `p3.jpg` | “Blue Wash Tee” | 900×1200 px | 3:4 | Polo azul lavado tipo tie-dye |
 | `p4.jpg` | “Burgundy Oversized” | 900×1200 px | 3:4 | Polo oversized color vino en modelo urbano |
 | `p5.jpg` | “Forest Hoodie” | 900×1200 px | 3:4 | Hoodie verde bosque, sesión nocturna |
-| `p6.jpg` | “Violet Dusk Tee” (agotado) | 900×1200 px | 3:4 | Polo con luz violeta de atardecer |
+| `p6.jpg` | “Ember Dusk Tee” (agotado) | 900×1200 px | 3:4 | Polo con luz ámbar de atardecer |
 | `p7.jpg` | “Slate Longsleeve” (oculto) | 900×1200 px | 3:4 | Manga larga gris pizarra |
 | `p8.jpg` | “Sand Cargo” | 900×1200 px | 3:4 | Pantalón cargo arena, detalle de bolsillos |
 

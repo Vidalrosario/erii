@@ -71,7 +71,7 @@ export function HomeScreen() {
         {/* ---------- Encabezado ---------- */}
         <header className="flex items-center justify-between pt-5">
           <div className="flex items-center gap-3">
-            <span className="gradient-accent flex size-10 items-center justify-center rounded-2xl text-[17px] font-black text-white shadow-[0_6px_24px_rgba(255,63,134,0.35)]">
+            <span className="gradient-accent flex size-10 items-center justify-center rounded-2xl text-[17px] font-black text-white shadow-[0_6px_24px_rgba(255,90,31,0.35)]">
               O
             </span>
             <div>
@@ -88,7 +88,7 @@ export function HomeScreen() {
               className="touch-target press glass relative flex items-center justify-center rounded-full"
             >
               <Bell size={18} />
-              {!!d?.pending_orders && <span className="absolute right-2.5 top-2.5 size-2 rounded-full bg-danger shadow-[0_0_8px_rgba(255,77,85,0.8)]" />}
+              {!!d?.pending_orders && <span className="absolute right-2.5 top-2.5 size-2 rounded-full bg-danger shadow-[0_0_8px_rgba(232,61,47,0.8)]" />}
             </Link>
             <Link to="/perfil" aria-label="Perfil" className="press relative">
               <Photo
@@ -117,7 +117,7 @@ export function HomeScreen() {
                 >
                   <span
                     className="rounded-full p-[2.5px]"
-                    style={{ background: 'linear-gradient(135deg, #FF6542, #FF3F86, #9C5CFF)' }}
+                    style={{ background: 'linear-gradient(135deg, #FF5A1F, #E83D2F)' }}
                   >
                     <span className="block rounded-full border-[3px] border-ink">
                       <Photo src={c.img} alt="" className="size-[58px] rounded-full" />
@@ -211,7 +211,7 @@ export function HomeScreen() {
                     ) : (
                       <span
                         className={`flex size-14 shrink-0 items-center justify-center rounded-xl
-                          ${tone === 'danger' ? 'bg-danger/12 text-danger' : tone === 'accent' ? 'bg-accent-pink/12 text-accent-pink' : 'bg-warn/12 text-warn'}`}
+                          ${tone === 'danger' ? 'bg-danger/12 text-danger' : tone === 'accent' ? 'bg-accent/12 text-accent' : 'bg-warn/12 text-warn'}`}
                       >
                         <Icon size={20} />
                       </span>
@@ -294,7 +294,7 @@ function HeroCard({
           </span>
         </span>
         <span className="glass mt-2.5 inline-flex h-9 items-center rounded-full px-4 text-[13px] font-medium">
-          Ver producto <Sparkles size={12} className="ml-1.5 text-accent-pink" />
+          Ver producto <Sparkles size={12} className="ml-1.5 text-accent" />
         </span>
       </span>
     </motion.button>
@@ -304,7 +304,7 @@ function HeroCard({
 function MiniMetric({ label, value, to, warn, alert }: { label: string; value: string; to: string; warn?: boolean; alert?: boolean }) {
   return (
     <Link to={to} className="press rounded-2xl border border-line bg-ink/45 px-3 py-2.5 backdrop-blur-sm">
-      <span className={`font-display block text-[20px] font-bold leading-tight ${alert ? 'text-accent-pink' : warn ? 'text-warn' : ''}`}>{value}</span>
+      <span className={`font-display block text-[20px] font-bold leading-tight ${alert ? 'text-accent' : warn ? 'text-warn' : ''}`}>{value}</span>
       <span className="block text-[11px] text-muted">{label}</span>
     </Link>
   )

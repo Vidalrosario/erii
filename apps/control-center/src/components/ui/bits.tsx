@@ -96,7 +96,7 @@ export function FilterCircle({
           active
             ? {
                 backgroundImage:
-                  'linear-gradient(var(--color-surface), var(--color-surface)), linear-gradient(135deg, var(--color-accent), var(--color-accent-pink), var(--color-accent-violet))',
+                  'linear-gradient(var(--color-surface), var(--color-surface)), linear-gradient(135deg, var(--color-accent), var(--color-accent-red))',
                 backgroundOrigin: 'border-box',
                 backgroundClip: 'padding-box, border-box',
               }

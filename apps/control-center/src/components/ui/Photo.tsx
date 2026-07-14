@@ -43,9 +43,9 @@ export function Photo({
           className="absolute inset-0 flex items-center justify-center"
           style={{
             background:
-              'radial-gradient(80% 60% at 70% 20%, rgba(156,92,255,0.16), transparent 65%),' +
-              'radial-gradient(70% 55% at 15% 85%, rgba(255,101,66,0.12), transparent 65%),' +
-              'linear-gradient(160deg, #1c1c1f 0%, #111113 60%, #0a0a0c 100%)',
+              'radial-gradient(80% 60% at 70% 20%, rgba(255,90,31,0.12), transparent 65%),' +
+              'radial-gradient(70% 55% at 15% 85%, rgba(233,223,207,0.07), transparent 65%),' +
+              'linear-gradient(160deg, #1c1c1e 0%, #131315 60%, #0a0a0b 100%)',
           }}
         >
           {fallbackIcon ?? <Shirt className="size-[22%] max-h-12 min-h-5 text-paper/15" />}

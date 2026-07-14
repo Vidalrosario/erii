@@ -67,7 +67,7 @@ export function ProfileScreen() {
         <Photo src="/demo/editorial/e-cover.jpg" alt="" className="absolute inset-0" />
         <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/40 to-transparent" />
         <div className="absolute inset-x-5 bottom-0 flex items-end gap-4 pb-1">
-          <span className="rounded-full p-[3px]" style={{ background: 'linear-gradient(135deg,#FF6542,#FF3F86,#9C5CFF)' }}>
+          <span className="rounded-full p-[3px]" style={{ background: 'linear-gradient(135deg,#FF5A1F,#E83D2F)' }}>
             <Photo
               src={user?.profile?.avatar_url}
               alt="Tu avatar"

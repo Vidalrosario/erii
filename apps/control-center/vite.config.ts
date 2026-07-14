@@ -23,8 +23,8 @@ export default defineConfig({
         orientation: 'portrait',
         start_url: '/',
         scope: '/',
-        theme_color: '#090909',
-        background_color: '#090909',
+        theme_color: '#080808',
+        background_color: '#080808',
         categories: ['business', 'productivity', 'shopping'],
         icons: [
           { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
