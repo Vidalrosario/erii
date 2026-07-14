@@ -1,0 +1,192 @@
+@import 'tailwindcss';
+
+/* ============================================================
+   OTHERLEVEL Control Center · Sistema visual
+   Negro mate profundo, cristal oscuro, acentos de degradado
+   usados con moderación. Mobile-first (390×844).
+   ============================================================ */
+
+@theme {
+  /* Identidad OTHERLEVEL: negro + grafito + crema, acento naranja quemado.
+     Premium, urbana, masculina. Sin rosados ni violetas. */
+  --color-ink: #080808; /* negro profundo */
+  --color-ink-2: #101012;
+  --color-surface: #131315;
+  --color-surface-2: #18181a; /* grafito */
+  --color-line: rgba(247, 245, 240, 0.08);
+  --color-paper: #f7f5f0; /* blanco cálido */
+  --color-muted: #9d9da3; /* gris secundario */
+  --color-cream: #e9dfcf; /* crema premium */
+  --color-ok: #36c978; /* disponible */
+  --color-warn: #e8a735; /* advertencia */
+  --color-danger: #e83d2f; /* agotado / error */
+  --color-accent: #ff5a1f; /* naranja quemado */
+  --color-accent-red: #e83d2f; /* rojo coral */
+
+  /* Tipografía editorial: SF en iPhone, fallbacks del sistema */
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+  --font-display:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+
+  /* Bordes muy redondeados, como la referencia */
+  --radius-card: 1.75rem;
+  --radius-sheet: 2rem;
+  --radius-pill: 999px;
+
+  --shadow-float: 0 12px 40px rgba(0, 0, 0, 0.55);
+}
+
+/* ---------- Base ---------- */
+html {
+  background: var(--color-ink);
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  color: var(--color-paper);
+  background: var(--color-ink);
+  min-height: 100dvh;
+  overscroll-behavior-y: none;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+#root {
+  min-height: 100dvh;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-accent) 40%, transparent);
+}
+
+input,
+textarea,
+select,
+button {
+  font: inherit;
+  color: inherit;
+}
+
+/* iOS: evitar zoom automático al enfocar inputs */
+input,
+select,
+textarea {
+  font-size: 16px;
+}
+
+/* ---------- Utilidades del sistema ---------- */
+@utility glass {
+  background: rgba(28, 28, 31, 0.62);
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  border: 1px solid rgba(248, 247, 244, 0.09);
+}
+
+@utility glass-strong {
+  background: rgba(28, 28, 31, 0.82);
+  backdrop-filter: blur(28px) saturate(150%);
+  -webkit-backdrop-filter: blur(28px) saturate(150%);
+  border: 1px solid rgba(248, 247, 244, 0.12);
+}
+
+/* Panel de cristal para superponer sobre fotografías */
+@utility glass-photo {
+  background: linear-gradient(
+    to top,
+    rgba(8, 8, 8, 0.88) 0%,
+    rgba(16, 16, 18, 0.72) 60%,
+    rgba(20, 20, 23, 0.55) 100%
+  );
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid rgba(248, 247, 244, 0.1);
+}
+
+/* Resplandor sutil de marca para fondos de sección */
+@utility bg-glow {
+  background:
+    radial-gradient(60% 40% at 85% 0%, rgba(255, 90, 31, 0.09), transparent 70%),
+    radial-gradient(50% 35% at 0% 12%, rgba(233, 223, 207, 0.05), transparent 70%),
+    var(--color-ink);
+}
+
+@utility gradient-accent {
+  background-image: linear-gradient(135deg, var(--color-accent) 0%, var(--color-accent-red) 100%);
+}
+
+@utility text-gradient-accent {
+  background-image: linear-gradient(120deg, var(--color-accent), var(--color-accent-red));
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+/* Safe areas de iOS */
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@utility pb-nav {
+  /* espacio para la barra flotante + home indicator */
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 104px);
+}
+
+@utility touch-target {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@utility press {
+  transition: transform 0.15s ease, opacity 0.15s ease;
+  &:active {
+    transform: scale(0.965);
+  }
+}
+
+/* ---------- Skeleton ---------- */
+@keyframes shimmer {
+  0% {
+    background-position: -400px 0;
+  }
+  100% {
+    background-position: 400px 0;
+  }
+}
+
+@utility skeleton {
+  border-radius: 0.9rem;
+  background: linear-gradient(
+    90deg,
+    var(--color-surface) 25%,
+    var(--color-surface-2) 50%,
+    var(--color-surface) 75%
+  );
+  background-size: 800px 100%;
+  animation: shimmer 1.4s infinite linear;
+}
+
+/* ---------- Accesibilidad: movimiento reducido ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
