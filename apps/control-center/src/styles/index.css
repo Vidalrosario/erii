@@ -1,0 +1,181 @@
+@import 'tailwindcss';
+
+/* ============================================================
+   OTHERLEVEL Control Center · Sistema visual
+   Negro mate profundo, cristal oscuro, acentos de degradado
+   usados con moderación. Mobile-first (390×844).
+   ============================================================ */
+
+@theme {
+  /* Paleta */
+  --color-ink: #090909; /* negro profundo */
+  --color-ink-2: #121212; /* negro secundario */
+  --color-surface: #1b1b1d; /* superficie elevada */
+  --color-surface-2: #232326; /* superficie más elevada */
+  --color-line: rgba(247, 247, 245, 0.08);
+  --color-paper: #f7f7f5; /* blanco principal */
+  --color-muted: #a7a7ac; /* gris de texto */
+  --color-cream: #ede7dc; /* crema suave */
+  --color-ok: #39d98a; /* inventario disponible */
+  --color-warn: #ffbf47; /* advertencia */
+  --color-danger: #ff5a5f; /* agotado / error */
+  --color-accent: #ff6a3d; /* naranja eléctrico */
+  --color-accent-pink: #ff3d77;
+  --color-accent-violet: #8b5cf6;
+
+  /* Tipografía editorial: SF en iPhone, fallbacks del sistema */
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+  --font-display:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+
+  /* Bordes muy redondeados, como la referencia */
+  --radius-card: 1.75rem;
+  --radius-sheet: 2rem;
+  --radius-pill: 999px;
+
+  --shadow-float: 0 12px 40px rgba(0, 0, 0, 0.55);
+}
+
+/* ---------- Base ---------- */
+html {
+  background: var(--color-ink);
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  color: var(--color-paper);
+  background: var(--color-ink);
+  min-height: 100dvh;
+  overscroll-behavior-y: none;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+#root {
+  min-height: 100dvh;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-accent) 40%, transparent);
+}
+
+input,
+textarea,
+select,
+button {
+  font: inherit;
+  color: inherit;
+}
+
+/* iOS: evitar zoom automático al enfocar inputs */
+input,
+select,
+textarea {
+  font-size: 16px;
+}
+
+/* ---------- Utilidades del sistema ---------- */
+@utility glass {
+  background: rgba(18, 18, 18, 0.62);
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  border: 1px solid rgba(247, 247, 245, 0.09);
+}
+
+@utility glass-strong {
+  background: rgba(9, 9, 9, 0.78);
+  backdrop-filter: blur(28px) saturate(150%);
+  -webkit-backdrop-filter: blur(28px) saturate(150%);
+  border: 1px solid rgba(247, 247, 245, 0.12);
+}
+
+@utility gradient-accent {
+  background-image: linear-gradient(
+    135deg,
+    var(--color-accent) 0%,
+    var(--color-accent-pink) 52%,
+    var(--color-accent-violet) 100%
+  );
+}
+
+@utility text-gradient-accent {
+  background-image: linear-gradient(
+    120deg,
+    var(--color-accent),
+    var(--color-accent-pink),
+    var(--color-accent-violet)
+  );
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+/* Safe areas de iOS */
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@utility pb-nav {
+  /* espacio para la barra flotante + home indicator */
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 104px);
+}
+
+@utility touch-target {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@utility press {
+  transition: transform 0.15s ease, opacity 0.15s ease;
+  &:active {
+    transform: scale(0.965);
+  }
+}
+
+/* ---------- Skeleton ---------- */
+@keyframes shimmer {
+  0% {
+    background-position: -400px 0;
+  }
+  100% {
+    background-position: 400px 0;
+  }
+}
+
+@utility skeleton {
+  border-radius: 0.9rem;
+  background: linear-gradient(
+    90deg,
+    var(--color-surface) 25%,
+    var(--color-surface-2) 50%,
+    var(--color-surface) 75%
+  );
+  background-size: 800px 100%;
+  animation: shimmer 1.4s infinite linear;
+}
+
+/* ---------- Accesibilidad: movimiento reducido ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

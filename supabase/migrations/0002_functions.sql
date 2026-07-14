@@ -398,3 +398,42 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 grant execute on function public.get_dashboard_summary(text) to authenticated;
+
+-- ---------- Equipo (usuarios + roles) ----------
+-- El cliente anon no puede leer auth.users; esta función expone lo mínimo
+-- necesario y solo a administradores.
+create or replace function public.get_team()
+returns table (
+  user_id uuid,
+  email text,
+  full_name text,
+  role public.app_role,
+  created_at timestamptz
+)
+language sql stable security definer set search_path = public as $$
+  select u.id, u.email::text, p.full_name, r.role, u.created_at
+  from auth.users u
+  left join public.profiles p on p.id = u.id
+  left join public.user_roles r on r.user_id = u.id
+  where public.has_role('superadmin','admin')
+  order by u.created_at;
+$$;
+
+grant execute on function public.get_team() to authenticated;
+
+-- ---------- Monitor de consumo (nivel gratuito) ----------
+create or replace function public.get_usage_stats()
+returns jsonb
+language sql stable security definer set search_path = public as $$
+  select case when not public.is_staff() then null else jsonb_build_object(
+    'products', (select count(*) from public.products where deleted_at is null),
+    'media_count', (select count(*) from public.product_media),
+    'media_bytes', (select coalesce(sum(size_bytes),0) from public.product_media),
+    'avg_image_bytes', (select coalesce(avg(size_bytes),0)::bigint from public.product_media),
+    'orders_this_month', (select count(*) from public.orders where created_at >= date_trunc('month', now())),
+    'movements_this_month', (select count(*) from public.inventory_movements where created_at >= date_trunc('month', now())),
+    'audit_rows', (select count(*) from public.audit_logs)
+  ) end;
+$$;
+
+grant execute on function public.get_usage_stats() to authenticated;
